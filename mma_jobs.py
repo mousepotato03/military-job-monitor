@@ -151,9 +151,9 @@ def shortlist(rows, today):
             continue
         desc = row['title'] + ' ' + row['duties']
         tech = [label for label, pattern in TECH.items() if re.search(pattern, desc, re.IGNORECASE)]
-        if not tech and '정보처리' not in row['industry'] and not re.search(r'개발|프로그래머|software|developer|\bSW\b', desc, re.IGNORECASE):
+        if not tech and '정보처리' not in row['industry'] and not re.search(r'개발|프로그래머|software|developer|\bS/?W\b|소프트웨어|(?:\bIT\b)|정보처리|정보기술|전산|웹(?:사이트|서비스|개발|운영|관리)|앱(?:개발|운영|관리)|\bQA\b|품질\s*보증|테스트|검증\s*자동화|테스트\s*자동화|기술\s*지원|시스템\s*(?:운영|관리|유지보수|엔지니어)|서비스\s*(?:운영|관리)|서버|인프라|네트워크|클라우드|보안|데이터\s*(?:분석|엔지니어|처리)|(?:AI|인공지능)\s*(?:개발|분석|엔지니어)|쇼핑몰\s*(?:개발|유지관리|유지보수)|자사몰\s*(?:개발|유지관리|유지보수)', desc, re.IGNORECASE):
             continue
-        out.append({**row, 'matched_tech': tech, 'review_status': '기술 명시 후보' if tech else '기술 상세 확인 필요', 'verify': ['보충역 신규편입 가능 여부', '공고 상세 기술 요건', '운정 기준 평일 출근 소요시간']})
+        out.append({**row, 'matched_tech': tech, 'review_status': '기술 명시 후보' if tech else 'IT 관련 후보 (기술 상세 확인 필요)', 'verify': ['보충역 신규편입 가능 여부', '공고 상세 기술 요건', '운정 기준 평일 출근 소요시간']})
     return sorted(out, key=lambda r: (-len(r['matched_tech']), r['deadline'], r['company']))
 
 
@@ -172,6 +172,13 @@ def self_test():
     assert not shortlist([{**rows[0], 'valid':'N'}], dt.date(2026, 11, 28))
     assert not shortlist([{**rows[0], 'military_type':'현역'}], dt.date(2026, 11, 28))
     assert not shortlist([{**rows[0], 'address':'서울 강남구'}], dt.date(2026, 11, 28))
+    # Retain nearby IT work even without the preferred technology keywords.
+    qa = {**rows[0], 'title':'소프트웨어 QA 엔지니어', 'duties':'테스트 자동화 및 고객지원', 'industry':'기타'}
+    assert shortlist([qa], dt.date(2026, 11, 28))[0]['matched_tech'] == []
+    ops = {**rows[0], 'title':'전산 및 시스템 운영', 'duties':'서비스 유지보수', 'industry':'기타'}
+    assert len(shortlist([ops], dt.date(2026, 11, 28))) == 1
+    non_it = {**rows[0], 'title':'단순 생산직', 'duties':'포장 및 조립', 'industry':'제조업'}
+    assert not shortlist([non_it], dt.date(2026, 11, 28))
     print('XML 파싱 및 필터 자체 테스트 통과')
 
 
