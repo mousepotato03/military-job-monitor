@@ -1,0 +1,47 @@
+name: Collect MMA job postings
+
+on:
+  schedule:
+    - cron: '45 22 * * *' # 07:45 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mma-job-collector
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Test parser and filters
+        run: python3 mma_jobs.py --self-test
+      - name: Fetch official API
+        env:
+          MMA_API_KEY: ${{ secrets.MMA_API_KEY }}
+        run: |
+          if [ -z "$MMA_API_KEY" ]; then
+            echo "::error::Missing MMA_API_KEY repository secret"
+            exit 1
+          fi
+          python3 mma_jobs.py </dev/null
+      - name: Save candidate results
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add mma_output/candidates.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh MMA job candidates"
+            git push
+          fi
+      - name: Archive full API export
+        uses: actions/upload-artifact@v4
+        with:
+          name: mma-job-export
+          path: mma_output/*.json
+          retention-days: 7
