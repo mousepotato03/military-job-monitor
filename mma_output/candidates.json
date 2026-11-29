@@ -1,7 +1,7 @@
 {
-  "collected_at_kst": "2026-11-28T23:21:02.298672+09:00",
-  "total_postings": 560,
-  "candidate_count": 3,
+  "collected_at_kst": "2026-11-29T12:18:29.093328+09:00",
+  "total_postings": 557,
+  "candidate_count": 5,
   "jobs": [
     {
       "posting_id": "2000001542898",
@@ -53,7 +53,7 @@
       "updated": "20261026",
       "application_method": "병역일터 이력서",
       "matched_tech": [],
-      "review_status": "기술 상세 확인 필요",
+      "review_status": "IT 관련 후보 (기술 상세 확인 필요)",
       "verify": [
         "보충역 신규편입 가능 여부",
         "공고 상세 기술 요건",
@@ -80,7 +80,61 @@
       "updated": "20261102",
       "application_method": "병역일터 이력서",
       "matched_tech": [],
-      "review_status": "기술 상세 확인 필요",
+      "review_status": "IT 관련 후보 (기술 상세 확인 필요)",
+      "verify": [
+        "보충역 신규편입 가능 여부",
+        "공고 상세 기술 요건",
+        "운정 기준 평일 출근 소요시간"
+      ]
+    },
+    {
+      "posting_id": "2000001543902",
+      "company": "(주)신성엔에스텍",
+      "title": "버스정보안내단말기 생산인력 모집",
+      "duties": "산업용 컴퓨터 조립",
+      "industry": "전자",
+      "industry_code": "11104",
+      "address": "경기도 고양시 일산동구 지영동",
+      "experience": "신입/경력",
+      "education": "고등학교졸업",
+      "salary": "2400~2600만원",
+      "deadline": "20261130",
+      "ongoing": "",
+      "military_type": "보충역",
+      "service_type": "산업기능요원",
+      "valid": "Y",
+      "created": "20261020",
+      "updated": "20261020",
+      "application_method": "병역일터 이력서",
+      "matched_tech": [],
+      "review_status": "IT 관련 후보 (기술 상세 확인 필요)",
+      "verify": [
+        "보충역 신규편입 가능 여부",
+        "공고 상세 기술 요건",
+        "운정 기준 평일 출근 소요시간"
+      ]
+    },
+    {
+      "posting_id": "2000001568902",
+      "company": "(주)티원엘에스",
+      "title": "[보충역]데스크톱컴퓨터 QC/물류 관리자 사원 채용합니다",
+      "duties": "컴퓨터 QC(제품 검사 및 테스트) / 물류관리 사무원(물류입출고, 재고관리,상하차 등)",
+      "industry": "통신기기",
+      "industry_code": "11110",
+      "address": "경기도 고양시 일산동구 백석동",
+      "experience": "신입/경력",
+      "education": "고등학교졸업",
+      "salary": "2600~2800만원",
+      "deadline": "20261130",
+      "ongoing": "",
+      "military_type": "보충역",
+      "service_type": "산업기능요원",
+      "valid": "Y",
+      "created": "20261123",
+      "updated": "20261123",
+      "application_method": "병역일터 이력서",
+      "matched_tech": [],
+      "review_status": "IT 관련 후보 (기술 상세 확인 필요)",
       "verify": [
         "보충역 신규편입 가능 여부",
         "공고 상세 기술 요건",
