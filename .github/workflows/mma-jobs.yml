@@ -2,7 +2,7 @@ name: Collect MMA job postings
 
 on:
   schedule:
-    - cron: '45 22 * * *' # 07:45 KST
+    - cron: '17 15 * * *' # 00:17 KST, ahead of the 09:00 KST report
   workflow_dispatch:
 
 permissions:
