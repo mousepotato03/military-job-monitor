@@ -89,13 +89,36 @@ def request(endpoint, key, page, size):
         raise RuntimeError('API 연결에 실패했습니다. 네트워크 및 API 서버 상태를 확인하세요.') from None
 
 
-def fetch(key, size, max_pages, endpoint=None):
-    candidates = (endpoint,) if endpoint else ENDPOINTS
+def request_with_retry(endpoint, key, page, size):
+    """Retry transient errors without losing successfully fetched pages."""
+    for attempt in range(1, 4):
+        try:
+            return request(endpoint, key, page, size)
+        except RuntimeError as exc:
+            message = str(exc)
+            transient = (
+                message.startswith('API 연결에 실패')
+                or message == 'API 응답을 XML로 읽지 못했습니다.'
+                or bool(re.fullmatch(r'HTTP (408|425|429|5[0-9]{2})', message))
+            )
+            if not transient or attempt == 3:
+                raise
+            delay = 2 ** attempt
+            print(f'페이지 {page} 조회 일시 오류: {message} / {delay}초 후 재시도 ({attempt}/2)', file=sys.stderr)
+            time.sleep(delay)
+
+
+class IncompleteCollection(RuntimeError):
+    """The count or pagination changed during a scan."""
+
+
+def fetch_once(key, size, max_pages, endpoint=None):
+    endpoints = (endpoint,) if endpoint else ENDPOINTS
     first = None
     errors = []
-    for url in candidates:
+    for url in endpoints:
         try:
-            first = request(url, key, 1, size)
+            first = request_with_retry(url, key, 1, size)
             endpoint = url
             break
         except RuntimeError as exc:
@@ -104,25 +127,46 @@ def fetch(key, size, max_pages, endpoint=None):
         raise RuntimeError('첫 페이지 조회 실패: ' + ' / '.join(errors))
     all_rows = {}
     page = 1
+    expected = first[1]
     while True:
-        rows, total = first if page == 1 else request(endpoint, key, page, size)
+        rows, total = first if page == 1 else request_with_retry(endpoint, key, page, size)
         previous = len(all_rows)
         for row in rows:
             all_rows[row['posting_id']] = row
+        print(f'페이지 {page}: {len(rows)}건 / 고유 누적 {len(all_rows)}건 / API 총건수 {total}', file=sys.stderr)
+        if total is not None:
+            if expected is None:
+                expected = total
+            elif total != expected:
+                raise IncompleteCollection(f'수집 중 API 총건수 변경: {expected} → {total}')
         if rows and len(all_rows) == previous:
-            raise RuntimeError('동일한 페이지가 반복되었습니다. 전체 수집을 중단합니다.')
-        print(f'페이지 {page}: {len(rows)}건 / 누적 {len(all_rows)}건', file=sys.stderr)
-        if total is not None and len(all_rows) >= total:
+            raise IncompleteCollection('동일한 페이지가 반복되었습니다.')
+        if expected is not None and len(all_rows) > expected:
+            raise IncompleteCollection(f'고유 수집 건수 {len(all_rows)}가 API 총건수 {expected}를 초과했습니다.')
+        if expected is not None and len(all_rows) == expected:
             break
         if not rows:
-            if total is not None and len(all_rows) < total:
-                raise RuntimeError('총건수보다 적은 상태에서 빈 페이지가 반환되었습니다.')
+            if expected is not None and len(all_rows) < expected:
+                raise IncompleteCollection(f'API 총건수 {expected}건, 고유 수집 {len(all_rows)}건: 빈 페이지가 반환되었습니다.')
             break
         if page >= max_pages:
             raise RuntimeError('최대 페이지 제한에 도달했습니다. --max-pages 값을 늘리세요.')
         page += 1
         time.sleep(0.2)
     return list(all_rows.values())
+
+
+def fetch(key, size, max_pages, endpoint=None):
+    """Retry an inconsistent full scan, never publish a partial union."""
+    for attempt in range(1, 4):
+        try:
+            return fetch_once(key, size, max_pages, endpoint)
+        except IncompleteCollection as exc:
+            if attempt == 3:
+                raise RuntimeError(f'전체 수집 3회 시도 후에도 불완전: {exc}') from None
+            delay = 5 * attempt
+            print(f'전체 수집 불일치: {exc} / {delay}초 후 처음부터 재수집 ({attempt}/2)', file=sys.stderr)
+            time.sleep(delay)
 
 
 def date_parse(value):
@@ -179,7 +223,36 @@ def self_test():
     assert len(shortlist([ops], dt.date(2026, 11, 28))) == 1
     non_it = {**rows[0], 'title':'단순 생산직', 'duties':'포장 및 조립', 'industry':'제조업'}
     assert not shortlist([non_it], dt.date(2026, 11, 28))
-    print('XML 파싱 및 필터 자체 테스트 통과')
+    # Simulate temporary page failures and count drift without live credentials.
+    from unittest.mock import patch
+    a, b, c = ({'posting_id': str(i)} for i in range(1, 4))
+    endpoint = ENDPOINTS[0]
+    with patch(__name__ + '.time.sleep'):
+        with patch(__name__ + '.request', side_effect=[([a, b], 3), RuntimeError('API 연결에 실패했습니다.'), ([c], 3)]) as req:
+            assert fetch('test', 2, 10, endpoint) == [a, b, c]
+            assert [call.args[2] for call in req.call_args_list] == [1, 2, 2]
+        with patch(__name__ + '.request', side_effect=[([a, b], 3), ([], 3), ([a, b], 2)]) as req:
+            assert fetch('test', 2, 10, endpoint) == [a, b]
+            assert [call.args[2] for call in req.call_args_list] == [1, 2, 1]
+        with patch(__name__ + '.request', side_effect=[([a, b], 3), ([c], 4), ([a, b], 2)]):
+            assert fetch('test', 2, 10, endpoint) == [a, b]
+        with patch(__name__ + '.request', side_effect=[([a, b], 3), ([], 3)] * 3):
+            try:
+                fetch('test', 2, 10, endpoint)
+            except RuntimeError as exc:
+                assert '3회 시도' in str(exc)
+            else:
+                raise AssertionError('불완전 수집을 정상 결과로 반환했습니다.')
+        with patch(__name__ + '.request', side_effect=[RuntimeError('HTTP 403')]) as req:
+            try:
+                fetch('test', 2, 10, endpoint)
+            except RuntimeError:
+                assert req.call_count == 1
+            else:
+                raise AssertionError('인증 오류를 정상으로 처리했습니다.')
+        with patch(__name__ + '.request', return_value=([], 0)):
+            assert fetch('test', 2, 10, endpoint) == []
+    print('XML 파싱·필터·수집 재시도 자체 테스트 통과')
 
 
 def main():
