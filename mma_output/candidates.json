@@ -1,7 +1,7 @@
 {
-  "collected_at_kst": "2026-12-15T21:00:42.689579+09:00",
+  "collected_at_kst": "2026-12-16T16:23:11.048749+09:00",
   "total_postings": 518,
-  "candidate_count": 1,
+  "candidate_count": 2,
   "jobs": [
     {
       "posting_id": "2000001577699",
@@ -21,6 +21,33 @@
       "valid": "Y",
       "created": "20261215",
       "updated": "20261215",
+      "application_method": "병역일터 이력서",
+      "matched_tech": [],
+      "review_status": "IT 관련 후보 (기술 상세 확인 필요)",
+      "verify": [
+        "보충역 신규편입 가능 여부",
+        "공고 상세 기술 요건",
+        "운정 기준 평일 출근 소요시간"
+      ]
+    },
+    {
+      "posting_id": "2000001578096",
+      "company": "(주)티원엘에스",
+      "title": "[보충역]데스크톱컴퓨터 QC/물류 관리자 사원 채용합니다",
+      "duties": "컴퓨터 QC(제품 검사 및 테스트) / 물류관리 사무원(물류입출고, 재고관리,상하차 등)",
+      "industry": "통신기기",
+      "industry_code": "11110",
+      "address": "경기도 고양시 일산동구 백석동",
+      "experience": "신입/경력",
+      "education": "고등학교졸업",
+      "salary": "2600~2800만원",
+      "deadline": "20270103",
+      "ongoing": "",
+      "military_type": "보충역",
+      "service_type": "산업기능요원",
+      "valid": "Y",
+      "created": "20261216",
+      "updated": "20261216",
       "application_method": "병역일터 이력서",
       "matched_tech": [],
       "review_status": "IT 관련 후보 (기술 상세 확인 필요)",
